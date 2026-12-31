@@ -26,7 +26,7 @@
 <string name="error">Проверьте: возраст 14–100, вес 30–250, стаканов 4–16, интервал 15–360, бодрствование от 4 ч.</string>
 <string name="count">%1$d из %2$d</string>
 <string name="water_ml">Стаканы воды, %d мл</string>
-<string name="done">Выпито ✓</string>
+<string name="done">Выпито</string>
 <string name="due">Пора пить</string>
 <string name="upcoming">Впереди</string>
 <string name="log_espresso">Записать эспрессо</string>
@@ -54,4 +54,6 @@
 <string name="glass_n">Стакан %d: 250 мл</string>
 <string name="drank">Выпил 250 мл</string>
 <string name="cat">Чёрный кот</string>
+<string name="all_done">Все стаканы выпиты</string>
+<string name="drink_btn">Выпить 250 мл, %s</string>
 </resources>

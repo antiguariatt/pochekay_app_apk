@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); enableEdgeToEdge()
         setContent {
-            MaterialTheme(if (isSystemInDarkTheme()) Dark else Light) { Surface(Modifier.fillMaxSize()) { Root() } }
+            MaterialTheme(if (isSystemInDarkTheme()) Dark else Light, AppShapes, AppType) { Surface(Modifier.fillMaxSize()) { Root() } }
         }
     }
     override fun onResume() {
@@ -69,13 +69,13 @@ class MainActivity : ComponentActivity() {
         return
     }
     Scaffold(bottomBar = {
-        NavigationBar {
-            listOf(R.string.today to "💧", R.string.stats to "📊", R.string.settings to "⚙").forEachIndexed { i, (name, icon) ->
-                NavigationBarItem(tab == i, { tab = i }, { Text(icon) }, label = { Text(stringResource(name)) })
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+            listOf(R.string.today to 0, R.string.stats to 1, R.string.settings to 2).forEachIndexed { i, (name, icon) ->
+                NavigationBarItem(tab == i, { tab = i }, { Glyph(icon) }, label = { Text(stringResource(name)) })
             }
         }
     }) { pad ->
-        Box(Modifier.padding(pad).padding(horizontal = 16.dp)) {
+        Box(Modifier.padding(pad).padding(horizontal = 20.dp)) {
             when (tab) {
                 0 -> Today(p)
                 1 -> Statistics(p)
@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable fun Field(label: String, value: String, set: (String) -> Unit) = OutlinedTextField(
-    value, set, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
+    value, set, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraSmall, label = { Text(label) }, singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = if (":" in value) KeyboardType.Text else KeyboardType.Decimal))
 
 private fun minutes(s: String) = runCatching { LocalTime.parse(s.trim()).run { hour * 60 + minute } }.getOrNull()
@@ -118,13 +118,16 @@ private fun minutes(s: String) = runCatching { LocalTime.parse(s.trim()).run { h
     val a = age.toIntOrNull()?.takeIf { it in 14..100 }
     val w = kg.toIntOrNull()?.takeIf { it in 30..250 }
     val suggested = if (a != null && w != null) Calc.targetGlasses(a, w) else null
+    Spacer(Modifier.height(16.dp))
     Field(stringResource(R.string.age), age) { age = it }
     Field(stringResource(R.string.weight), kg) { kg = it }
     Field(stringResource(R.string.glasses_field, "${suggested ?: "?"}"), manual) { manual = it }
+    Spacer(Modifier.height(16.dp))
     Field(stringResource(R.string.wake), wake) { wake = it }
     Field(stringResource(R.string.sleep), sleep) { sleep = it }
     Field(stringResource(R.string.every), every) { every = it }
     if (full) {
+        Spacer(Modifier.height(16.dp))
         Field(stringResource(R.string.mgg), mgg) { mgg = it }
         Field(stringResource(R.string.tea_ml), teaMl) { teaMl = it }
         Field(stringResource(R.string.tea_mg), teaMg) { teaMg = it }
@@ -139,5 +142,5 @@ private fun minutes(s: String) = runCatching { LocalTime.parse(s.trim()).run { h
             (to - from + 1440) % 1440 < 240)
             error = true
         else done(p.copy(age = a, weight = w, target = t, wake = from, sleep = to, interval = step, mgPerG = m, teaMl = ml, teaMg = mg))
-    }, Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Text(action) }
+    }, Modifier.fillMaxWidth().padding(vertical = 20.dp).height(56.dp)) { Text(action) }
 }

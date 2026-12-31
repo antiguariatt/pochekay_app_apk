@@ -2,6 +2,13 @@ package com.yurii.sip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
@@ -36,49 +43,79 @@ import kotlinx.coroutines.*
         dao.add(Drink(date = date, at = System.currentTimeMillis(), type = type, doseG = dose, yieldOut = out, caffeineMg = mg))
     } }
     val count = done.count { it < p.target }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+    val slots = Calc.slots(p)
+    val next = slots.indices.firstOrNull { it !in done }
+    val progress by animateFloatAsState(count / p.target.toFloat(), tween(800), label = "ring")
+    val colors = MaterialTheme.colorScheme
+    fun toggle(i: Int) { scope.launch {
+        if (i in done) dao.remove(date, i)
+        else { dao.put(Day(date, p.target)); dao.add(Glass(date, i, System.currentTimeMillis())); happy++ }
+    } }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.count, count, p.target), style = MaterialTheme.typography.displayMedium)
-                    Text(stringResource(R.string.water_ml, count * 250))
+            Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize().padding(8.dp)) {
+                    val w = Stroke(14.dp.toPx(), cap = StrokeCap.Round)
+                    drawArc(colors.surfaceContainer, 135f, 270f, false, style = w)
+                    if (progress > 0f) drawArc(colors.primary, 135f, 270f * progress, false, style = w)
                 }
-                BlackCat(mood, Modifier.size(120.dp))
+                BlackCat(mood, Modifier.size(160.dp))
+                Text(stringResource(R.string.count, count, p.target), Modifier.align(Alignment.BottomCenter),
+                    style = MaterialTheme.typography.headlineMedium)
             }
-            LinearProgressIndicator({ count / p.target.toFloat() }, Modifier.fillMaxWidth(), trackColor = Berry)
         }
-        itemsIndexed(Calc.slots(p)) { i, offset ->
-            val isDone = i in done
-            val status = stringResource(if (isDone) R.string.done else if (since >= offset) R.string.due else R.string.upcoming)
-            FilterChip(isDone, {
-                scope.launch {
-                    if (isDone) dao.remove(date, i)
-                    else { dao.put(Day(date, p.target)); dao.add(Glass(date, i, System.currentTimeMillis())); happy++ }
+        item { Text(stringResource(R.string.water_ml, count * 250), color = colors.onBackground.copy(alpha = 0.7f)) }
+        item {
+            Button({ next?.let { toggle(it) } }, Modifier.fillMaxWidth().height(64.dp), enabled = next != null) {
+                Text(if (next == null) stringResource(R.string.all_done)
+                    else stringResource(R.string.drink_btn, Calc.clock(p.wake + slots[next])), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        items(slots.indices.chunked(3)) { row ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                row.forEach { i ->
+                    val isDone = i in done
+                    val due = !isDone && since >= slots[i]
+                    Surface({ toggle(i) }, Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
+                        color = if (isDone) colors.primary else colors.surfaceContainer,
+                        contentColor = if (isDone) colors.onPrimary else colors.onSurface,
+                        border = if (due) BorderStroke(2.dp, colors.primary) else null) {
+                        Column(Modifier.padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Glyph(if (isDone) 4 else 3, modifier = Modifier.size(30.dp))
+                            Text(Calc.clock(p.wake + slots[i]), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(if (isDone) R.string.done else if (due) R.string.due else R.string.upcoming),
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
                 }
-            }, { Text("${Calc.clock(p.wake + offset)}  $status", Modifier.padding(vertical = 14.dp)) },
-                Modifier.fillMaxWidth())
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton({ espresso = true }) { Text(stringResource(R.string.log_espresso)) }
-                OutlinedButton({ log("TEA", null, p.teaMl.toFloat(), p.teaMg) }) { Text(stringResource(R.string.log_tea, p.teaMl)) }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton({ espresso = true }, Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.log_espresso), textAlign = TextAlign.Center) }
+                FilledTonalButton({ log("TEA", null, p.teaMl.toFloat(), p.teaMg) }, Modifier.weight(1f).height(56.dp)) {
+                    Text(stringResource(R.string.log_tea, p.teaMl), textAlign = TextAlign.Center) }
             }
         }
         item {
             val total = drinks.sumOf { it.caffeineMg }
             val limit = Calc.ceilingMg(p.age, p.weight)
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
+            Panel {
                 Text(stringResource(R.string.caffeine, total, limit), style = MaterialTheme.typography.titleMedium)
+                LinearProgressIndicator({ (total / limit.toFloat()).coerceAtMost(1f) }, Modifier.fillMaxWidth().height(8.dp), trackColor = colors.background)
                 if (total > limit) Text(stringResource(R.string.over))
                 if (since > Calc.window(p) - 480) Text(stringResource(R.string.late))
-                if (drinks.isNotEmpty()) Text(stringResource(R.string.pair))
-                Text(stringResource(R.string.disclaimer), style = MaterialTheme.typography.bodySmall)
-            } }
-        }
-        items(drinks) { d ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (d.type == "TEA") stringResource(R.string.tea_row, d.caffeineMg) else stringResource(R.string.esp_row, "${d.doseG}", "${d.yieldOut}", d.caffeineMg), Modifier.weight(1f))
-                TextButton({ scope.launch { dao.remove(d) } }) { Text(stringResource(R.string.delete)) }
+                if (drinks.isNotEmpty()) Text(stringResource(R.string.pair), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.disclaimer), style = MaterialTheme.typography.labelSmall)
+                drinks.forEach { d ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (d.type == "TEA") stringResource(R.string.tea_row, d.caffeineMg)
+                            else stringResource(R.string.esp_row, "${d.doseG}", "${d.yieldOut}", d.caffeineMg), Modifier.weight(1f))
+                        TextButton({ scope.launch { dao.remove(d) } }) { Text(stringResource(R.string.delete)) }
+                    }
+                }
             }
         }
     }
@@ -105,26 +142,42 @@ import kotlinx.coroutines.*
     val today = Calc.day(LocalDateTime.now(), p.wake)
     val byDate = stats.associateBy { LocalDate.parse(it.date) }
     val met = byDate.filterValues { it.done >= it.target }.keys
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+    val colors = MaterialTheme.colorScheme
+    val week = (0L..6L).sumOf { byDate[today.minusDays(it)]?.done ?: 0 } / 7f
+    val before = (7L..13L).sumOf { byDate[today.minusDays(it)]?.done ?: 0 } / 7f
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 20.dp)) {
         item {
-            Text(stringResource(R.string.streak, Calc.streak(met, today)), style = MaterialTheme.typography.headlineMedium)
-            val week = (0L..6L).sumOf { byDate[today.minusDays(it)]?.done ?: 0 } / 7f
-            val before = (7L..13L).sumOf { byDate[today.minusDays(it)]?.done ?: 0 } / 7f
-            Text(stringResource(R.string.avg, week, week - before))
-            Text(stringResource(R.string.last14), style = MaterialTheme.typography.titleMedium)
+            Panel {
+                Text(stringResource(R.string.streak, Calc.streak(met, today)), style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.avg, week, week - before))
+            }
         }
-        items((0L..13L).map { today.minusDays(it) }) { d ->
-            val s = byDate[d]
-            Text("$d   ${s?.done ?: 0}/${s?.target ?: p.target}" + if (d in met) " ✓" else "")
-            LinearProgressIndicator({ (s?.done ?: 0) / (s?.target ?: p.target).toFloat() }, Modifier.fillMaxWidth(), trackColor = Berry)
+        item {
+            Panel {
+                Text(stringResource(R.string.last14), style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.fillMaxWidth().height(180.dp), Arrangement.spacedBy(5.dp)) {
+                    (13L downTo 0L).forEach { back ->
+                        val d = today.minusDays(back)
+                        val x = byDate[d]
+                        val part = ((x?.done ?: 0) / (x?.target ?: p.target).toFloat()).coerceIn(0f, 1f)
+                        Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.weight(1f).fillMaxWidth().background(colors.background, RoundedCornerShape(50)), Alignment.BottomCenter) {
+                                if (part > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(part)
+                                    .background(if (d in met) colors.primary else colors.secondary, RoundedCornerShape(50)))
+                            }
+                            Text("${d.dayOfMonth}", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
         }
         item { Text(stringResource(R.string.months), style = MaterialTheme.typography.titleMedium) }
         items(byDate.entries.groupBy { YearMonth.from(it.key) }.toList()) { (month, days) ->
             val elapsed = if (month == YearMonth.from(today)) today.dayOfMonth else month.lengthOfMonth()
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+            Panel {
                 Text(stringResource(R.string.month_row, "$month", days.sumOf { it.value.done }, days.count { it.key in met }, elapsed))
                 Text(stringResource(R.string.avg_mg, days.sumOf { it.value.mg } / days.size), style = MaterialTheme.typography.bodySmall)
-            } }
+            }
         }
     }
 }

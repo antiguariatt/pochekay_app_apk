@@ -26,7 +26,7 @@
 <string name="error">Check values: age 14–100, weight 30–250, glasses 4–16, interval 15–360, awake at least 4 h.</string>
 <string name="count">%1$d of %2$d</string>
 <string name="water_ml">Water glasses, %d ml</string>
-<string name="done">Completed ✓</string>
+<string name="done">Completed</string>
 <string name="due">Due</string>
 <string name="upcoming">Upcoming</string>
 <string name="log_espresso">Log espresso</string>
@@ -54,4 +54,6 @@
 <string name="glass_n">Glass %d: 250 ml</string>
 <string name="drank">Drank 250 ml</string>
 <string name="cat">Black cat</string>
+<string name="all_done">All glasses done</string>
+<string name="drink_btn">Drink 250 ml, %s</string>
 </resources>

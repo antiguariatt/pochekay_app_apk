@@ -26,7 +26,7 @@
 <string name="error">Перевірте: вік 14–100, вага 30–250, склянок 4–16, інтервал 15–360, неспання від 4 год.</string>
 <string name="count">%1$d з %2$d</string>
 <string name="water_ml">Склянки води, %d мл</string>
-<string name="done">Випито ✓</string>
+<string name="done">Випито</string>
 <string name="due">Час пити</string>
 <string name="upcoming">Попереду</string>
 <string name="log_espresso">Записати еспресо</string>
@@ -54,4 +54,6 @@
 <string name="glass_n">Склянка %d: 250 мл</string>
 <string name="drank">Випив 250 мл</string>
 <string name="cat">Чорний кіт</string>
+<string name="all_done">Усі склянки випито</string>
+<string name="drink_btn">Випити 250 мл, %s</string>
 </resources>
