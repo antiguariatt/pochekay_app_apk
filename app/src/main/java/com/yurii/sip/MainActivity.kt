@@ -35,11 +35,10 @@ private val Light = lightColorScheme(primary = Ink, onPrimary = Violet, secondar
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
-        super.onCreate(b); enableEdgeToEdge()
+        super.onCreate(b); enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         setContent {
-            MaterialTheme(if (isSystemInDarkTheme()) Dark else Light, AppShapes, AppType) { Surface(Modifier.fillMaxSize()) {
-                    Box(Modifier.background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.surfaceContainer)))) { Root() }
+            MaterialTheme(Dark, AppShapes, AppType) { Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = Violet) {
+                    Box(Modifier.appBackground()) { Root() }
                 } }
         }
     }
@@ -73,11 +72,7 @@ class MainActivity : ComponentActivity() {
         return
     }
     Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground, bottomBar = {
-        NavigationBar(containerColor = Color.Transparent) {
-            listOf(R.string.today to 0, R.string.stats to 1, R.string.settings to 2).forEachIndexed { i, (name, icon) ->
-                NavigationBarItem(tab == i, { tab = i }, { Glyph(icon) }, label = { Text(stringResource(name)) })
-            }
-        }
+        PillNav(tab) { tab = it }
     }) { pad ->
         Box(Modifier.padding(pad).padding(horizontal = 20.dp)) {
             when (tab) {
@@ -95,7 +90,7 @@ class MainActivity : ComponentActivity() {
                     TextButton({ open(Settings.ACTION_APP_NOTIFICATION_SETTINGS) }) { Text(stringResource(R.string.notif_settings)) }
                     if (!exact) TextButton({ c.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                         android.net.Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Text(stringResource(R.string.allow_exact)) }
-                    ProfileForm(p, stringResource(R.string.save), full = true) { save(it); tab = 0 }
+                    Panel { ProfileForm(p, stringResource(R.string.save), full = true) { save(it); tab = 0 } }
                 }
             }
         }
