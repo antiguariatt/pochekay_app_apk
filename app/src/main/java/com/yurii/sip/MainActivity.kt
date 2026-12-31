@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,7 +37,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); enableEdgeToEdge()
         setContent {
-            MaterialTheme(if (isSystemInDarkTheme()) Dark else Light, AppShapes, AppType) { Surface(Modifier.fillMaxSize()) { Root() } }
+            MaterialTheme(if (isSystemInDarkTheme()) Dark else Light, AppShapes, AppType) { Surface(Modifier.fillMaxSize()) {
+                    Box(Modifier.background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.surfaceContainer)))) { Root() }
+                } }
         }
     }
     override fun onResume() {
@@ -59,7 +63,7 @@ class MainActivity : ComponentActivity() {
     } }
     if (!p.onboarded) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp)) {
-            BlackCat(Mood.IDLE, Modifier.size(140.dp).align(Alignment.CenterHorizontally))
+            Glyph(0, modifier = Modifier.size(96.dp).align(Alignment.CenterHorizontally))
             Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.headlineMedium)
             ProfileForm(p, stringResource(R.string.start)) {
                 save(it.copy(onboarded = true))
@@ -68,8 +72,8 @@ class MainActivity : ComponentActivity() {
         }
         return
     }
-    Scaffold(bottomBar = {
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+    Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground, bottomBar = {
+        NavigationBar(containerColor = Color.Transparent) {
             listOf(R.string.today to 0, R.string.stats to 1, R.string.settings to 2).forEachIndexed { i, (name, icon) ->
                 NavigationBarItem(tab == i, { tab = i }, { Glyph(icon) }, label = { Text(stringResource(name)) })
             }
@@ -125,12 +129,9 @@ private fun minutes(s: String) = runCatching { LocalTime.parse(s.trim()).run { h
     Spacer(Modifier.height(16.dp))
     Field(stringResource(R.string.wake), wake) { wake = it }
     Field(stringResource(R.string.sleep), sleep) { sleep = it }
-    Field(stringResource(R.string.every), every) { every = it }
     if (full) {
         Spacer(Modifier.height(16.dp))
         Field(stringResource(R.string.mgg), mgg) { mgg = it }
-        Field(stringResource(R.string.tea_ml), teaMl) { teaMl = it }
-        Field(stringResource(R.string.tea_mg), teaMg) { teaMg = it }
     }
     if (error) Text(stringResource(R.string.error), color = MaterialTheme.colorScheme.error)
     Button({

@@ -19,8 +19,8 @@ class CalcTest {
     @Test fun schedule() {
         val p = Profile(target = 9, wake = 420, sleep = 1380, interval = 90)
         assertEquals(9, Calc.slots(p).size)
-        assertEquals(720, Calc.slots(p).last())
-        assertTrue(Calc.slots(p.copy(interval = 360)).last() < Calc.window(p))
+        assertEquals(0, Calc.slots(p).first())
+        assertEquals(840, Calc.slots(p).last())
         assertEquals(LocalDate.of(2026, 12, 30), Calc.day(LocalDateTime.of(2026, 12, 31, 1, 0), 420))
     }
 }

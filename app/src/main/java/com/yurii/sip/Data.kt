@@ -10,14 +10,15 @@ import kotlinx.coroutines.flow.*
     @PrimaryKey(autoGenerate = true) val id: Long = 0, val date: String, val at: Long,
     val type: String, val doseG: Float?, val yieldOut: Float?, val caffeineMg: Int)
 @Entity(tableName = "day") data class Day(@PrimaryKey val date: String, val target: Int)
-data class DayStat(val date: String, val target: Int, val done: Int, val mg: Int)
+data class DayStat(val date: String, val target: Int, val done: Int, val mg: Int, val ml: Int)
 
 @Dao interface SipDao {
     @Query("SELECT * FROM glass WHERE date=:d") fun glasses(d: String): Flow<List<Glass>>
     @Query("SELECT * FROM drink WHERE date=:d ORDER BY at") fun drinks(d: String): Flow<List<Drink>>
     @Query("""SELECT date, target,
         (SELECT COUNT(*) FROM glass g WHERE g.date=day.date) AS done,
-        (SELECT COALESCE(SUM(caffeineMg),0) FROM drink k WHERE k.date=day.date) AS mg
+        (SELECT COALESCE(SUM(caffeineMg),0) FROM drink k WHERE k.date=day.date) AS mg,
+        CAST((SELECT COALESCE(SUM(yieldOut),0) FROM drink k WHERE k.date=day.date) AS INTEGER) AS ml
         FROM day ORDER BY date DESC""") fun stats(): Flow<List<DayStat>>
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun add(g: Glass)
     @Query("DELETE FROM glass WHERE date=:d AND idx=:i") suspend fun remove(d: String, i: Int)

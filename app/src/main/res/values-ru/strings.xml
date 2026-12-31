@@ -29,15 +29,15 @@
 <string name="done">Выпито</string>
 <string name="due">Пора пить</string>
 <string name="upcoming">Впереди</string>
-<string name="log_espresso">Записать эспрессо</string>
+<string name="log_espresso">Добавить кофе</string>
 <string name="log_tea">Записать чай, %d мл</string>
 <string name="caffeine">Кофеин около %1$d из %2$d мг</string>
 <string name="over">Выше обычной суточной нормы. Сегодня больше без кофеина.</string>
 <string name="late">До сна меньше 8 ч: лучше без кофеина.</string>
-<string name="pair">Запивайте кофе и чай водой. Эспрессо даёт мало жидкости и не идёт в водную норму.</string>
+<string name="pair">Вода, чай и кофе считаются вместе.</string>
 <string name="disclaimer">Оценки и общие советы, не медицинская рекомендация.</string>
 <string name="tea_row">Чёрный чай, %d мг</string>
-<string name="esp_row">Эспрессо %1$s г, выход %2$s, ~%3$d мг</string>
+<string name="esp_row">Кофе %1$d мл (%2$s г), ~%3$d мг</string>
 <string name="delete">Удалить</string>
 <string name="espresso">Эспрессо</string>
 <string name="dose">Закладка, г</string>
@@ -56,4 +56,6 @@
 <string name="cat">Чёрный кот</string>
 <string name="all_done">Все стаканы выпиты</string>
 <string name="drink_btn">Выпить 250 мл, %s</string>
+<string name="ml_of">%1$d из %2$d мл</string>
+<string name="americano">Американо</string>
 </resources>

@@ -27,49 +27,29 @@ import kotlinx.coroutines.*
     val drinks by remember(date) { dao.drinks(date) }.collectAsState(emptyList())
     val done = glasses.map { it.idx }.toSet()
     val since = Calc.sinceWake(now, p.wake)
-    var happy by remember { mutableIntStateOf(0) }
-    var cheering by remember { mutableStateOf(false) }
-    LaunchedEffect(happy) { if (happy > 0) { cheering = true; delay(2500); cheering = false } }
     var espresso by remember { mutableStateOf(false) }
-    val recent = drinks.any { it.type == "ESPRESSO" && System.currentTimeMillis() - it.at < 30 * 60_000 }
-    val mood = when {
-        cheering -> Mood.HAPPY
-        since > Calc.window(p) - 60 -> Mood.SLEEPY
-        recent -> Mood.ALERT
-        else -> Mood.IDLE
-    }
     fun log(type: String, dose: Float?, out: Float?, mg: Int) { scope.launch {
         dao.put(Day(date, p.target))
         dao.add(Drink(date = date, at = System.currentTimeMillis(), type = type, doseG = dose, yieldOut = out, caffeineMg = mg))
     } }
-    val count = done.count { it < p.target }
+    val ml = done.count { it < p.target } * 250 + drinks.sumOf { (it.yieldOut ?: 0f).toInt() }
+    val goal = p.target * 250
     val slots = Calc.slots(p)
     val next = slots.indices.firstOrNull { it !in done }
-    val progress by animateFloatAsState(count / p.target.toFloat(), tween(800), label = "ring")
     val colors = MaterialTheme.colorScheme
     fun toggle(i: Int) { scope.launch {
         if (i in done) dao.remove(date, i)
-        else { dao.put(Day(date, p.target)); dao.add(Glass(date, i, System.currentTimeMillis())); happy++ }
+        else { dao.put(Day(date, p.target)); dao.add(Glass(date, i, System.currentTimeMillis())) }
     } }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
+        item { WaterCircle(ml / goal.toFloat(), "${ml * 100 / goal}%", stringResource(R.string.ml_of, ml, goal), Modifier.size(260.dp)) }
         item {
-            Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize().padding(8.dp)) {
-                    val w = Stroke(14.dp.toPx(), cap = StrokeCap.Round)
-                    drawArc(colors.surfaceContainer, 135f, 270f, false, style = w)
-                    if (progress > 0f) drawArc(colors.primary, 135f, 270f * progress, false, style = w)
-                }
-                BlackCat(mood, Modifier.size(160.dp))
-                Text(stringResource(R.string.count, count, p.target), Modifier.align(Alignment.BottomCenter),
-                    style = MaterialTheme.typography.headlineMedium)
-            }
-        }
-        item { Text(stringResource(R.string.water_ml, count * 250), color = colors.onBackground.copy(alpha = 0.7f)) }
-        item {
-            Button({ next?.let { toggle(it) } }, Modifier.fillMaxWidth().height(64.dp), enabled = next != null) {
-                Text(if (next == null) stringResource(R.string.all_done)
-                    else stringResource(R.string.drink_btn, Calc.clock(p.wake + slots[next])), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.SpaceEvenly) {
+                DrinkButton(5, "30 / 60 ml", stringResource(R.string.log_espresso)) { espresso = true }
+                DrinkButton(0, "250 ml", stringResource(R.string.drank), next != null) { next?.let { toggle(it) } }
+                DrinkButton(6, "${Calc.TEA_ML} ml", stringResource(R.string.log_tea, Calc.TEA_ML)) {
+                    log("TEA", null, Calc.TEA_ML.toFloat(), Calc.TEA_MG) }
             }
         }
         items(slots.indices.chunked(3)) { row ->
@@ -93,13 +73,6 @@ import kotlinx.coroutines.*
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
-                FilledTonalButton({ espresso = true }, Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.log_espresso), textAlign = TextAlign.Center) }
-                FilledTonalButton({ log("TEA", null, p.teaMl.toFloat(), p.teaMg) }, Modifier.weight(1f).height(56.dp)) {
-                    Text(stringResource(R.string.log_tea, p.teaMl), textAlign = TextAlign.Center) }
-            }
-        }
-        item {
             val total = drinks.sumOf { it.caffeineMg }
             val limit = Calc.ceilingMg(p.age, p.weight)
             Panel {
@@ -112,7 +85,7 @@ import kotlinx.coroutines.*
                 drinks.forEach { d ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (d.type == "TEA") stringResource(R.string.tea_row, d.caffeineMg)
-                            else stringResource(R.string.esp_row, "${d.doseG}", "${d.yieldOut}", d.caffeineMg), Modifier.weight(1f))
+                            else stringResource(R.string.esp_row, (d.yieldOut ?: 0f).toInt(), "${d.doseG}", d.caffeineMg), Modifier.weight(1f))
                         TextButton({ scope.launch { dao.remove(d) } }) { Text(stringResource(R.string.delete)) }
                     }
                 }
@@ -121,16 +94,17 @@ import kotlinx.coroutines.*
     }
     if (espresso) {
         var dose by remember { mutableStateOf("18") }
-        var out by remember { mutableStateOf("36") }
+        var volume by remember { mutableIntStateOf(30) }
         val d = dose.replace(',', '.').toFloatOrNull()?.takeIf { it in 1f..40f }
-        val y = out.replace(',', '.').toFloatOrNull()?.takeIf { it in 1f..200f }
         AlertDialog({ espresso = false },
-            confirmButton = { Button({ log("ESPRESSO", d, y, Calc.espressoMg(d!!, p.mgPerG)); espresso = false },
-                enabled = d != null && y != null) { Text(stringResource(R.string.log_espresso)) } },
-            title = { Text(stringResource(R.string.espresso)) },
-            text = { Column {
+            confirmButton = { Button({ log("ESPRESSO", d, volume.toFloat(), Calc.espressoMg(d!!, p.mgPerG)); espresso = false },
+                enabled = d != null) { Glyph(5); Text("  +$volume ml") } },
+            title = { Text(stringResource(R.string.log_espresso)) },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(30 to R.string.espresso, 60 to R.string.americano).forEach { (v, name) ->
+                    FilterChip(volume == v, { volume = v }, { Text(stringResource(name) + ", $v ml") })
+                }
                 Field(stringResource(R.string.dose), dose) { dose = it }
-                Field(stringResource(R.string.yield_out), out) { out = it }
                 if (d != null) Text(stringResource(R.string.about, Calc.espressoMg(d, p.mgPerG)))
             } })
     }
@@ -141,7 +115,7 @@ import kotlinx.coroutines.*
     val stats by remember { Store.dao(c).stats() }.collectAsState(emptyList())
     val today = Calc.day(LocalDateTime.now(), p.wake)
     val byDate = stats.associateBy { LocalDate.parse(it.date) }
-    val met = byDate.filterValues { it.done >= it.target }.keys
+    val met = byDate.filterValues { it.done * 250 + it.ml >= it.target * 250 }.keys
     val colors = MaterialTheme.colorScheme
     val week = (0L..6L).sumOf { byDate[today.minusDays(it)]?.done ?: 0 } / 7f
     val before = (7L..13L).sumOf { byDate[today.minusDays(it)]?.done ?: 0 } / 7f
@@ -159,7 +133,7 @@ import kotlinx.coroutines.*
                     (13L downTo 0L).forEach { back ->
                         val d = today.minusDays(back)
                         val x = byDate[d]
-                        val part = ((x?.done ?: 0) / (x?.target ?: p.target).toFloat()).coerceIn(0f, 1f)
+                        val part = (((x?.done ?: 0) * 250 + (x?.ml ?: 0)) / ((x?.target ?: p.target) * 250f)).coerceIn(0f, 1f)
                         Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.weight(1f).fillMaxWidth().background(colors.background, RoundedCornerShape(50)), Alignment.BottomCenter) {
                                 if (part > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(part)

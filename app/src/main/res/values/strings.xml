@@ -29,15 +29,15 @@
 <string name="done">Completed</string>
 <string name="due">Due</string>
 <string name="upcoming">Upcoming</string>
-<string name="log_espresso">Log espresso</string>
+<string name="log_espresso">Log coffee</string>
 <string name="log_tea">Log tea, %d ml</string>
 <string name="caffeine">Caffeine about %1$d of %2$d mg</string>
 <string name="over">Over the usual daily ceiling. Skip more caffeine today.</string>
 <string name="late">Less than 8 h to sleep: consider no more caffeine.</string>
-<string name="pair">Pair coffee or tea with a glass of water. Espresso adds little fluid and doesn’t count toward your goal.</string>
+<string name="pair">Water and drinks counted together. Coffee and tea add to your goal.</string>
 <string name="disclaimer">Estimates and general guidance, not medical advice.</string>
 <string name="tea_row">Black tea, %d mg</string>
-<string name="esp_row">Espresso %1$s g in, %2$s out, ~%3$d mg</string>
+<string name="esp_row">Coffee, %1$d ml (%2$s g), ~%3$d mg</string>
 <string name="delete">Delete</string>
 <string name="espresso">Espresso</string>
 <string name="dose">Dose in, g</string>
@@ -56,4 +56,6 @@
 <string name="cat">Black cat</string>
 <string name="all_done">All glasses done</string>
 <string name="drink_btn">Drink 250 ml, %s</string>
+<string name="ml_of">%1$d of %2$d ml</string>
+<string name="americano">Americano</string>
 </resources>

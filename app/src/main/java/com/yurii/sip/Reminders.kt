@@ -61,7 +61,9 @@ class ReminderReceiver : BroadcastReceiver() {
             dao.add(Glass(date, idx, System.currentTimeMillis()))
             c.getSystemService(NotificationManager::class.java).cancel(idx)
         } else {
-            if (dao.glasses(date).first().none { it.idx == idx }) Reminders.show(c, date, idx)
+            val glasses = dao.glasses(date).first()
+            val ml = glasses.size * 250 + dao.drinks(date).first().sumOf { (it.yieldOut ?: 0f).toInt() }
+            if (glasses.none { it.idx == idx } && ml < Store.profile(c).first().target * 250) Reminders.show(c, date, idx)
             Reminders.schedule(c)
         }
     }
